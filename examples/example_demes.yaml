@@ -56,13 +56,6 @@ migrations:
     start_time: 100
     end_time: 0
 
-  # Additional continuous migration: A -> B
-  - source: Population_A
-    dest: Population_B
-    rate: 0.01
-    start_time: 100
-    # end_time omitted: extends to the end of the demes' overlap
-
 pulses:
   - sources: [Population_A]
     dest: Population_B
