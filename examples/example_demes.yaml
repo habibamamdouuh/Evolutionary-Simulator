@@ -1,3 +1,4 @@
+
 description: "Evolutionary Simulator - Complete Demographic Model"
 
 time_units: generations
@@ -43,18 +44,33 @@ migrations:
     rate: 0.01
     start_time: 400
     end_time: 100
+
   - source: Population_B
     dest: Population_A
     rate: 0.01
     start_time: 400
     end_time: 100
+
   - demes: [Population_A, Population_B]
     rate: 0.005
     start_time: 100
     end_time: 0
+
+  # Additional continuous migration: A -> B
+  - source: Population_A
+    dest: Population_B
+    rate: 0.01
+    start_time: 100
+    # end_time omitted: extends to the end of the demes' overlap
 
 pulses:
   - sources: [Population_A]
     dest: Population_B
     time: 50
     proportions: [0.1]
+
+  # Additional migration pulse: B -> A
+  - sources: [Population_B]
+    dest: Population_A
+    time: 40
+    proportions: [0.2]
