@@ -1,3 +1,4 @@
-# Population Simulator
+# Evolutionary Simulator - demography module
 
-An evolutionary population-genetics simulator.
+    pip install git+https://<host>/<user>/<repo>
+    evolsim examples/example_demes.yaml --times 1000 500 0

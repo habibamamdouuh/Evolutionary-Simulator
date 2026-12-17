@@ -1,1 +1,60 @@
-# Add a Demes YAML example here.
+description: "Evolutionary Simulator - Complete Demographic Model"
+
+time_units: generations
+
+demes:
+  - name: Ancestor
+    description: "Original ancestral population"
+    epochs:
+      - start_size: 10000
+        end_time: 1000
+
+  - name: Population_A
+    description: "First descendant population"
+    ancestors: [Ancestor]
+    epochs:
+      - start_size: 5000
+        end_time: 500
+      - start_size: 8000
+        end_time: 0
+
+  - name: Population_B
+    description: "Second descendant population"
+    ancestors: [Ancestor]
+    epochs:
+      - start_size: 5000
+        end_time: 500
+      - start_size: 3000
+        end_time: 0
+
+  - name: Population_C
+    description: "Population created through admixture"
+    ancestors: [Population_A, Population_B]
+    proportions: [0.7, 0.3]
+    start_time: 200
+    epochs:
+      - start_size: 2000
+        end_size: 6000
+        end_time: 0
+
+migrations:
+  - source: Population_A
+    dest: Population_B
+    rate: 0.01
+    start_time: 400
+    end_time: 100
+  - source: Population_B
+    dest: Population_A
+    rate: 0.01
+    start_time: 400
+    end_time: 100
+  - demes: [Population_A, Population_B]
+    rate: 0.005
+    start_time: 100
+    end_time: 0
+
+pulses:
+  - sources: [Population_A]
+    dest: Population_B
+    time: 50
+    proportions: [0.1]
