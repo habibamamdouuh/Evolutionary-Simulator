@@ -1,0 +1,5 @@
+demes>=0.2.3
+numpy>=1.22
+
+[test]
+pytest
