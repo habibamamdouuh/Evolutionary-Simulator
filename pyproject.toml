@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "population_simulator"
+version = "0.1.0"
+description = "Demography module (demes format) for the evolutionary simulator"
+requires-python = ">=3.9"
+dependencies = ["demes>=0.2.3", "numpy>=1.22"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+evolsim = "population_simulator.main:main"
+
+[tool.setuptools.packages.find]
+include = ["population_simulator*"]
