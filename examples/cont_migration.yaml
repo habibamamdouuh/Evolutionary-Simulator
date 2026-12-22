@@ -1,0 +1,22 @@
+description: "Test 4 - continuous bidirectional migration"
+time_units: generations
+demes:
+  - name: PopA
+    epochs:
+      - start_size: 1000
+        end_time: 0
+  - name: PopB
+    epochs:
+      - start_size: 1000
+        end_time: 0
+migrations:
+  - source: PopA
+    dest: PopB
+    rate: 0.05
+    start_time: 100
+    end_time: 0
+  - source: PopB
+    dest: PopA
+    rate: 0.05
+    start_time: 100
+    end_time: 0
