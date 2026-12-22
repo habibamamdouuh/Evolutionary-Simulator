@@ -3,6 +3,7 @@ pyproject.toml
 population_simulator/__init__.py
 population_simulator/main.py
 population_simulator/models.py
+population_simulator/simulator.py
 population_simulator.egg-info/PKG-INFO
 population_simulator.egg-info/SOURCES.txt
 population_simulator.egg-info/dependency_links.txt
@@ -18,8 +19,15 @@ population_simulator/initialization/demes_parser.py
 population_simulator/initialization/manual_setup.py
 population_simulator/population/__init__.py
 population_simulator/population/demography.py
+population_simulator/population/demography_simulation.py
 population_simulator/population/migration.py
+population_simulator/population/migration_config.py
 population_simulator/population/wright_fisher.py
 population_simulator/visualization/__init__.py
 population_simulator/visualization/plots.py
 tests/test_demography.py
+tests/test_demography_simulation.py
+tests/test_manual_setup.py
+tests/test_migration.py
+tests/test_plots.py
+tests/test_wright_fisher.py

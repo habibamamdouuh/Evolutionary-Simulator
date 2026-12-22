@@ -5,5 +5,7 @@ Summary: Demography module (demes format) for the evolutionary simulator
 Requires-Python: >=3.9
 Requires-Dist: demes>=0.2.3
 Requires-Dist: numpy>=1.22
+Requires-Dist: matplotlib>=3.5
+Requires-Dist: customtkinter
 Provides-Extra: test
 Requires-Dist: pytest; extra == "test"

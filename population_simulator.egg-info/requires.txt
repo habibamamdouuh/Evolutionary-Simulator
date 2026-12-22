@@ -1,5 +1,7 @@
 demes>=0.2.3
 numpy>=1.22
+matplotlib>=3.5
+customtkinter
 
 [test]
 pytest
