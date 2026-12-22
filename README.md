@@ -319,21 +319,21 @@ The fixed-population model assumes:
 
 Let $p$ be the initial frequency of allele A. The initial number of A copies is rounded to an integer:
 
-$$
-N_A = \operatorname{round}(Np)
-$$
+```math
+N_A = \mathrm{round}(Np)
+```
 
 The number of wild-type copies is:
 
-$$
+```math
 N_{\mathrm{WT}} = N - N_A
-$$
+```
 
 Thus:
 
-$$
+```math
 N_A + N_{\mathrm{WT}} = N
-$$
+```
 
 Rounding is necessary because allele counts must be whole numbers.
 
@@ -341,53 +341,48 @@ Rounding is necessary because allele counts must be whole numbers.
 
 For allele $i$, let $n_i$ be its copy count. Its frequency is:
 
-$$
+```math
 p_i = \frac{n_i}{N}
-$$
+```
 
 For $k$ alleles:
 
-$$
+```math
 \sum_{i=1}^{k} p_i = 1
-$$
+```
 
 ### 11.4 Sampling the next generation
 
 The next generation is sampled from the current allele frequencies using a multinomial distribution:
 
-$$
+```math
 (n_1(t+1),\ldots,n_k(t+1))
 \sim
-\operatorname{Multinomial}
+\mathrm{Multinomial}
 \left(N;p_1(t),\ldots,p_k(t)\right)
-$$
+```
 
 The sampled counts sum to the fixed population size:
 
-$$
+```math
 \sum_{i=1}^{k} n_i(t+1)=N
-$$
+```
 
 The new frequencies are:
 
-$$
+```math
 p_i(t+1)=\frac{n_i(t+1)}{N}
-$$
+```
 
 This process is repeated for each generation and independently for each replicate.
 
 ### 11.5 Fixation and loss
 
-The status of an allele with frequency $p$ is:
+The status of an allele with frequency $p$ is assigned as follows:
 
-$$
-\text{status}(p)=
-\begin{cases}
-\text{fixed}, & p=1,\\
-\text{lost}, & p=0,\\
-\text{polymorphic}, & 0<p<1.
-\end{cases}
-$$
+- **Fixed:** $p=1$
+- **Lost:** $p=0$
+- **Polymorphic:** $0<p<1$
 
 In the neutral Wright–Fisher model, fixation and loss are absorbing states.
 
@@ -399,51 +394,51 @@ The Demes library reads and validates the YAML graph. Demes expresses time as ge
 
 Let $T$ be the oldest simulated time and $t$ a time measured ago. The corresponding forward generation is:
 
-$$
+```math
 g = T-t
-$$
+```
 
 Thus, forward generation 0 is the oldest simulated generation, and later forward generations approach the present.
 
 The implementation converts Demes time units to generations when necessary.
 
-A deme exists at time $t$ when:
+A deme exists at time $t$ when $t$ is greater than or equal to its end time and less than its start time:
 
-$$
-\text{end\_time} \le t < \text{start\_time}
-$$
+```math
+t_{\mathrm{end}} \le t < t_{\mathrm{start}}
+```
 
 ### 12.2 Population size through time
 
 For an epoch with start size $N_{\mathrm{start}}$, end size $N_{\mathrm{end}}$, start time $t_{\mathrm{start}}$, and end time $t_{\mathrm{end}}$, define:
 
-$$
+```math
 f =
 \frac{t_{\mathrm{start}}-t}
      {t_{\mathrm{start}}-t_{\mathrm{end}}}
-$$
+```
 
 The population-size function is:
 
 **Constant:**
 
-$$
+```math
 N(t)=N_{\mathrm{start}}
-$$
+```
 
 **Linear:**
 
-$$
+```math
 N(t)=N_{\mathrm{start}}+
 \left(N_{\mathrm{end}}-N_{\mathrm{start}}\right)f
-$$
+```
 
 **Exponential:**
 
-$$
+```math
 N(t)=N_{\mathrm{start}}
 \left(\frac{N_{\mathrm{end}}}{N_{\mathrm{start}}}\right)^f
-$$
+```
 
 The computed size is rounded to an integer, with a minimum of one.
 
@@ -451,9 +446,9 @@ The computed size is rounded to an integer, with a minimum of one.
 
 A new population inherits ancestry from its parent population or populations. Let $c_{d,a}$ be the ancestry proportion contributed by parent $a$ to descendant $d$. The proportions sum to one:
 
-$$
+```math
 \sum_a c_{d,a}=1
-$$
+```
 
 For a split from one ancestor, that ancestor contributes all ancestry. For an admixture event, the descendant receives the proportions specified in the Demes file.
 
@@ -465,30 +460,30 @@ Migration is specified in the Demes file and is part of the demographic model. M
 
 For destination population $d$, let $m_{s\rightarrow d}$ be the fraction of the destination contributed by source population $s$ during an active generation. The destination's own contribution is:
 
-$$
+```math
 m_{\mathrm{stay}} =
 1-\sum_s m_{s\rightarrow d}
-$$
+```
 
 The incoming rates must satisfy:
 
-$$
+```math
 \sum_s m_{s\rightarrow d}\leq 1
-$$
+```
 
 For allele $i$, let $p_{d,i}$ be its frequency in the destination and $p_{s,i}$ its frequency in source $s$. The expected allele frequency after continuous migration, before genetic drift, is:
 
-$$
+```math
 \mathbb{E}[p'_{d,i}] =
 \left(1-\sum_s m_{s\rightarrow d}\right)p_{d,i}
 +\sum_s m_{s\rightarrow d}p_{s,i}
-$$
+```
 
 For a single source with migration rate $m$:
 
-$$
+```math
 p'_d=(1-m)p_d+mp_s
-$$
+```
 
 The migration interval is interpreted as start-inclusive and end-exclusive in the migration module: a window from generation $a$ to generation $b$ is active at $a,a+1,\ldots,b-1$.
 
@@ -496,9 +491,9 @@ The migration interval is interpreted as start-inclusive and end-exclusive in th
 
 If source frequency $p_s$ remains constant and migration occurs at rate $m$ each generation, ignoring drift:
 
-$$
+```math
 p_d(t)=p_s+\left(p_d(0)-p_s\right)(1-m)^t
-$$
+```
 
 The destination approaches the source frequency over time.
 
@@ -506,16 +501,16 @@ The destination approaches the source frequency over time.
 
 For two populations exchanging migrants at rates $m$ into population $a$ from $b$, and $m'$ into $b$ from $a$, the frequency difference $\Delta=p_a-p_b$ changes as:
 
-$$
+```math
 \Delta(t)=(1-m-m')^t\Delta(0)
-$$
+```
 
 The equilibrium frequency is:
 
-$$
+```math
 p^*=
 \frac{m'p_a(0)+mp_b(0)}{m+m'}
-$$
+```
 
 These are expected deterministic relationships; stochastic sampling can cause simulated trajectories to differ.
 
@@ -523,18 +518,18 @@ These are expected deterministic relationships; stochastic sampling can cause si
 
 A pulse is a one-time ancestry contribution at a specified time. Let $c_s$ be the fraction of destination $d$ contributed by source $s$. The remaining fraction is resident ancestry:
 
-$$
+```math
 c_{\mathrm{stay}}=1-\sum_s c_s
-$$
+```
 
 The expected allele frequency immediately after the pulse, before subsequent drift, is:
 
-$$
+```math
 \mathbb{E}[p'_{d,i}]
 =
 \left(1-\sum_s c_s\right)p_{d,i}
 +\sum_s c_s p_{s,i}
-$$
+```
 
 Pulse proportions must be non-negative and sum to no more than one.
 
@@ -548,29 +543,29 @@ In the integrated Demes simulation, continuous migration is incorporated into pa
 
 For $k$ alleles in a population of size $N$:
 
-$$
+```math
 N=\sum_{i=1}^{k}n_i,
 \qquad
 p_i=\frac{n_i}{N},
 \qquad
 \sum_{i=1}^{k}p_i=1
-$$
+```
 
 An introduction event adds $c$ copies of a new allele $B$ by replacing the same number of wild-type copies:
 
-$$
+```math
 n'_{\mathrm{WT}}=n_{\mathrm{WT}}-c
-$$
+```
 
-$$
+```math
 n'_B=n_B+c
-$$
+```
 
 The introduction requires:
 
-$$
+```math
 0<c\leq n_{\mathrm{WT}}
-$$
+```
 
 The population size remains unchanged. The initial frequency of a previously absent allele after introduction is $c/N$.
 
@@ -585,42 +580,42 @@ Mutation converts copies of one allele into another. For two alleles, let:
 
 The expected frequency of A after mutation is:
 
-$$
+```math
 \mathbb{E}[p'_A\mid p_A]
 =
 p_A(1-\nu)+(1-p_A)\mu
-$$
+```
 
 For multiple alleles, let $u_{ij}$ be the probability that a copy of source allele $i$ mutates to target allele $j$. The probability of remaining unchanged is:
 
-$$
+```math
 r_i=1-\sum_{j\ne i}u_{ij}
-$$
+```
 
 with:
 
-$$
+```math
 0\leq\sum_{j\ne i}u_{ij}\leq1
-$$
+```
 
 The mutation outcomes for the $n_i$ copies of allele $i$ are sampled together:
 
-$$
+```math
 (M_{i1},\ldots,M_{ik},R_i)
 \sim
-\operatorname{Multinomial}
+\mathrm{Multinomial}
 \left(n_i;u_{i1},\ldots,u_{ik},r_i\right)
-$$
+```
 
 Here, $R_i$ is the number of copies that remain allele $i$. A copy is sampled from the original source counts, so it cannot mutate more than once in the same mutation step.
 
 The updated count of allele $i$ is:
 
-$$
+```math
 n'_i =
 n_i-\sum_{j\ne i}M_{ij}
 +\sum_{j\ne i}M_{ji}
-$$
+```
 
 For an allele that is scheduled to be introduced, incoming mutation to that allele becomes active only from its first introduction generation. This preserves the configured origin of the allele.
 
@@ -628,20 +623,20 @@ For an allele that is scheduled to be introduced, incoming mutation to that alle
 
 Each allele $i$ has a selection coefficient $s_i$ and relative fitness:
 
-$$
+```math
 w_i=1+s_i
-$$
+```
 
 The selection-weighted parental probability is:
 
-$$
+```math
 q_i=
 \frac{n_iw_i}
 {\sum_{j=1}^{k}n_jw_j}
 =
 \frac{n_i(1+s_i)}
 {\sum_{j=1}^{k}n_j(1+s_j)}
-$$
+```
 
 Here, $n_i$ is the allele count after mutation.
 
@@ -658,30 +653,30 @@ In the demographic simulation, selection is applied to parental populations befo
 
 Let $q_{a,i}$ be the selection-weighted probability of allele $i$ in parent population $a$, and let $c_{d,a}$ be the ancestry contribution from parent $a$ to descendant $d$. The allele probability in the descendant's parental pool is:
 
-$$
+```math
 P_{d,i}=\sum_a c_{d,a}q_{a,i}
-$$
+```
 
 where:
 
-$$
+```math
 \sum_a c_{d,a}=1
-$$
+```
 
 The next generation is then sampled using the descendant's new population size $N'_d$:
 
-$$
+```math
 (n'_{d,1},\ldots,n'_{d,k})
 \sim
-\operatorname{Multinomial}
+\mathrm{Multinomial}
 \left(N'_d;P_{d,1},\ldots,P_{d,k}\right)
-$$
+```
 
 This sampling introduces genetic drift. For a biallelic population with parental probability $q$, the variance in the next-generation allele frequency is:
 
-$$
-\operatorname{Var}(p')=\frac{q(1-q)}{N'}
-$$
+```math
+\mathrm{Var}(p')=\frac{q(1-q)}{N'}
+```
 
 This expression shows why smaller populations experience stronger genetic drift.
 
@@ -745,32 +740,32 @@ Suppose:
 
 Then:
 
-$$
-N_A=\operatorname{round}(100\times0.3)=30
-$$
+```math
+N_A=\mathrm{round}(100\times0.3)=30
+```
 
-$$
+```math
 N_{\mathrm{WT}}=100-30=70
-$$
+```
 
 Therefore:
 
-$$
+```math
 p_A=0.30,\qquad p_{\mathrm{WT}}=0.70
-$$
+```
 
 ### 20.2 Allele introduction
 
 Introducing 50 copies of B into a population of 1,000 wild-type copies gives:
 
-$$
+```math
 n_B=50,\qquad n_{\mathrm{WT}}=950
-$$
+```
 
-$$
+```math
 p_B=\frac{50}{1000}=0.05,\qquad
 p_{\mathrm{WT}}=\frac{950}{1000}=0.95
-$$
+```
 
 ### 20.3 Mutation
 
@@ -778,12 +773,12 @@ Suppose a population has 800 wild-type copies and 200 A copies, with forward mut
 
 The expected number of A copies after mutation is:
 
-$$
+```math
 \mathbb{E}[n'_A]
 =
 200+800(0.01)-200(0.005)
 =207
-$$
+```
 
 For a population size of 1,000, the expected A frequency is 0.207. A single stochastic simulation may produce a different value.
 
@@ -793,37 +788,37 @@ Suppose A, wild type, and B each have 100 copies. Let their selection coefficien
 
 Their weighted counts are:
 
-$$
+```math
 100(1.1)=110,\qquad
 100(1.0)=100,\qquad
 100(0.9)=90
-$$
+```
 
 The total is 300, so the parental probabilities are:
 
-$$
+```math
 q_A=\frac{110}{300}\approx0.367
-$$
+```
 
-$$
+```math
 q_{\mathrm{WT}}=\frac{100}{300}\approx0.333
-$$
+```
 
-$$
+```math
 q_B=\frac{90}{300}=0.300
-$$
+```
 
 ### 20.5 Continuous migration
 
 Suppose `PopA` has allele A frequency 0.5 and `PopB` has frequency 0.0. If each population receives 5% of its ancestry from the other population in a generation, the expected frequencies after migration, before drift, are:
 
-$$
+```math
 p'_{\mathrm{PopA}}=0.95(0.5)+0.05(0)=0.475
-$$
+```
 
-$$
+```math
 p'_{\mathrm{PopB}}=0.95(0)+0.05(0.5)=0.025
-$$
+```
 
 The realized frequencies can differ because the next-generation sampling is stochastic.
 
