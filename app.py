@@ -281,6 +281,28 @@ class App(ctk.CTk):
 
         self.allele.pack(side="left", padx=5)
 
+        # Plot type selector
+        ctk.CTkLabel(
+            controls,
+            text="View:",
+            text_color=LAVENDER
+        ).pack(side="left", padx=(15, 5))
+
+        self.plot_mode = ctk.CTkOptionMenu(
+            controls,
+            values=["Allele frequency"],
+            command=self.draw,
+            fg_color=BORDER,
+            button_color=PURPLE,
+            button_hover_color=HOVER,
+            dropdown_fg_color=INPUT,
+            dropdown_hover_color=BORDER,
+            text_color=TEXT,
+            corner_radius=10
+        )
+
+        self.plot_mode.pack(side="left", padx=5)
+
         # Matplotlib figure
         self.figure = Figure(
             figsize=(6, 4),
@@ -335,6 +357,7 @@ class App(ctk.CTk):
             "end",
             "Your simulation summary will appear here."
         )
+        
 
         self.results = []
   
@@ -403,9 +426,29 @@ class App(ctk.CTk):
                     int(v['Replicates']), int(v['Seed']) if v['Seed'] else None,
                     introductions, mutation, selection)
             self.results = results
+
             populations = list(results[0]['frequency_history'])
+
             self.population.configure(values=populations)
             self.population.set(populations[0])
+
+            if self.tabs.get() == "Demography":
+
+                self.plot_mode.configure(
+                    values=["Population size", "Allele frequency"]
+                )
+
+                if not introductions:
+                    self.plot_mode.set("Population size")
+                else:
+                    self.plot_mode.set("Allele frequency")
+
+            else:
+                self.plot_mode.configure(
+                    values=["Allele frequency"]
+                )
+                self.plot_mode.set("Allele frequency")
+
             self.refresh()
         except Exception as error:
             messagebox.showerror('Simulation error', str(error))
@@ -418,40 +461,151 @@ class App(ctk.CTk):
         self.allele.set('A' if 'A' in alleles else alleles[0])
         self.draw()
 
+    
     def draw(self, _=None):
         if not self.results:
             return
-        pop, allele = self.population.get(), self.allele.get()
+
+        pop = self.population.get()
+        mode = self.plot_mode.get()
+
         self.figure.clear()
         ax = self.figure.add_subplot(111)
         ax.set_facecolor(BG)
-        summary = {'fixed': 0, 'lost': 0, 'polymorphic': 0}
-        last = None
-        for i, result in enumerate(self.results):
-            values = result['frequency_history'][pop][allele]
-            # A line needs two points, so mark a lone generation with a dot.
-            marker = 'o' if sum(not math.isnan(p) for p in values) == 1 else None
-            ax.plot(values, label=f"Replicate {result['replicate']}", marker=marker,
-                    color=PLOT_COLORS[i % len(PLOT_COLORS)], linewidth=2)
-            valid = [(g,p) for g,p in enumerate(values) if not math.isnan(p)]
-            if valid:
-                last, p = valid[-1]
-                summary[get_allele_status(p)] += 1
-        ax.set(title=f'{allele} in {pop}', xlabel='Forward generation', ylabel='Allele frequency', ylim=(-.02,1.02))
+
+        # =====================================
+        # POPULATION SIZE GRAPH
+        # =====================================
+        if mode == "Population size":
+
+            final_sizes = []
+
+            for i, result in enumerate(self.results):
+
+                values = result["population_size_history"][pop]
+
+                ax.plot(
+                    values,
+                    label=f"Replicate {result['replicate']}",
+                    color=PLOT_COLORS[i % len(PLOT_COLORS)],
+                    linewidth=2
+                )
+
+                valid = [
+                    value for value in values
+                    if not math.isnan(value)
+                ]
+
+                if valid:
+                    final_sizes.append(valid[-1])
+
+            ax.set(
+                title=f"Population size: {pop}",
+                xlabel="Forward generation",
+                ylabel="Number of individuals"
+            )
+
+            if final_sizes:
+                self.output.delete("1.0", "end")
+
+                average = sum(final_sizes) / len(final_sizes)
+
+                self.output.insert(
+                    "end",
+                    f"Population: {pop}\n"
+                    f"Replicates: {len(final_sizes)}\n"
+                    f"Average final population size: {average:.2f}\n"
+                    f"Minimum final size: {min(final_sizes)}\n"
+                    f"Maximum final size: {max(final_sizes)}"
+                )
+
+        # =====================================
+        # ALLELE FREQUENCY GRAPH
+        # =====================================
+        else:
+
+            allele = self.allele.get()
+
+            summary = {
+                "fixed": 0,
+                "lost": 0,
+                "polymorphic": 0
+            }
+
+            last_generation = None
+
+            for i, result in enumerate(self.results):
+
+                values = result["frequency_history"][pop][allele]
+
+                valid = [
+                    (g, p)
+                    for g, p in enumerate(values)
+                    if not math.isnan(p)
+                ]
+
+                marker = (
+                    "o" if len(valid) == 1 else None
+                )
+
+                ax.plot(
+                    values,
+                    label=f"Replicate {result['replicate']}",
+                    color=PLOT_COLORS[i % len(PLOT_COLORS)],
+                    linewidth=2,
+                    marker=marker
+                )
+
+                if valid:
+                    last_generation, final_p = valid[-1]
+                    summary[get_allele_status(final_p)] += 1
+
+            ax.set(
+                title=f"{allele} in {pop}",
+                xlabel="Forward generation",
+                ylabel="Allele frequency",
+                ylim=(-0.02, 1.02)
+            )
+
+            self.output.delete("1.0", "end")
+
+            self.output.insert(
+                "end",
+                f"Last generation where population exists: {last_generation}\n"
+                + "\n".join(
+                    f"{key.capitalize()}: {value}"
+                    for key, value in summary.items()
+                )
+            )
+
+        # =====================================
+        # COMMON GRAPH STYLING
+        # =====================================
+
         ax.title.set_color(TEXT)
         ax.xaxis.label.set_color(LAVENDER)
         ax.yaxis.label.set_color(LAVENDER)
+
         ax.tick_params(colors=LAVENDER)
+
         for spine in ax.spines.values():
             spine.set_color(BORDER)
-        ax.grid(color=BORDER, linestyle="--", alpha=.35)
+
+        ax.grid(
+            color=BORDER,
+            linestyle="--",
+            alpha=0.35
+        )
+
         if len(self.results) <= 10:
-            ax.legend(facecolor=PANEL, edgecolor=BORDER, labelcolor=TEXT)
+            ax.legend(
+                facecolor=PANEL,
+                edgecolor=BORDER,
+                labelcolor=TEXT
+            )
+
         self.figure.tight_layout()
         self.canvas.draw()
-        self.output.delete('1.0','end')
-        self.output.insert('end', f'Last generation where population exists: {last}\n' +
-                           '\n'.join(f'{k.capitalize()}: {v}' for k,v in summary.items()))
 
 
 if __name__ == '__main__':

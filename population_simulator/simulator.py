@@ -58,7 +58,14 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
         state = PopulationState(0, initial_sizes, {
             pop: {a: n if a == 'wild_type' else 0 for a in alleles}
             for pop, n in initial_sizes.items()})
-        history = {pop: {a: [] for a in alleles} for pop in dem.names}
+        history = {
+                pop: {a: [] for a in alleles}
+                for pop in dem.names
+            }
+        population_size_history = {
+            pop: []
+            for pop in dem.names
+        }
         for g, t in enumerate(times):
             if g:
                 mutated = apply_mutation(state, active_rates(mutation_rates,first,g-1),rng)
@@ -85,10 +92,37 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
                 if g == generation:
                     state = introduce_allele(state, pop, allele, generation, count)
             for pop in dem.names:
+                # Record population size at this generation.
+                if pop in state.population_sizes:
+                    population_size_history[pop].append(
+                        state.population_sizes[pop]
+                    )
+                else:
+                    population_size_history[pop].append(float('nan'))
+
+                # Record allele frequencies.
                 for a in alleles:
-                    history[pop][a].append(state.allele_counts[pop].get(a, 0) / state.population_sizes[pop]
-                                           if pop in state.population_sizes else float('nan'))
-        results.append({'replicate': r+1, 'frequency_history': history, 'final_state': state,
-                        'status': {pop: {a: get_allele_status(state.allele_counts[pop].get(a,0)/n)
-                                         for a in alleles} for pop,n in state.population_sizes.items()}})
+                    if pop in state.population_sizes:
+                        frequency = (
+                            state.allele_counts[pop].get(a, 0)
+                            / state.population_sizes[pop]
+                        )
+                    else:
+                        frequency = float('nan')
+                history[pop][a].append(frequency)
+        results.append({
+        'replicate': r + 1,
+        'frequency_history': history,
+        'population_size_history': population_size_history,
+        'final_state': state,
+        'status': {
+                pop: {
+                    a: get_allele_status(
+                        state.allele_counts[pop].get(a, 0) / n
+                    )
+                    for a in alleles
+                }
+            for pop, n in state.population_sizes.items()
+        }
+    })
     return results
