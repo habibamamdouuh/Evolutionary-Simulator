@@ -1,16 +1,9 @@
-
 import numpy as np
 from copy import deepcopy
 from population_simulator.models import PopulationState
 
 
-def apply_mutation(
-    state: PopulationState,
-    mutation_rates: dict,
-    rng: np.random.Generator
-) -> PopulationState:
-
-    new_state = deepcopy(state)
+def validate_rates(mutation_rates):
 
     # Validate mutation probabilities
     for source, targets in mutation_rates.items():
@@ -25,6 +18,33 @@ def apply_mutation(
 
         if sum(targets.values()) > 1:
             raise ValueError("Total mutation rate exceeds 1")
+
+
+def active_rates(rates, first_generation, parent_generation):
+
+    # Allow mutation into an allele only after
+    # its first scheduled introduction
+
+    return {
+        source: {
+            target: rate
+            for target, rate in targets.items()
+            if first_generation.get(target, 0)
+            <= parent_generation
+        }
+        for source, targets in rates.items()
+    }
+
+
+def apply_mutation(
+    state: PopulationState,
+    mutation_rates: dict,
+    rng: np.random.Generator
+) -> PopulationState:
+
+    new_state = deepcopy(state)
+
+    validate_rates(mutation_rates)
 
     # Apply mutation to every population
     for population, alleles in state.allele_counts.items():
@@ -45,7 +65,10 @@ def apply_mutation(
             probabilities.append(1 - sum(probabilities))
 
             # Sample mutation counts
-            mutations = rng.multinomial(count, probabilities)
+            mutations = rng.multinomial(
+                count,
+                probabilities
+            )
 
             for target, mutated_count in zip(
                 target_names, mutations[:-1]
@@ -56,7 +79,8 @@ def apply_mutation(
                 new_alleles[source] -= mutated_count
 
                 new_alleles[target] = (
-                    new_alleles.get(target, 0) + mutated_count
+                    new_alleles.get(target, 0)
+                    + mutated_count
                 )
 
     return new_state

@@ -1,4 +1,4 @@
-
+from math import isfinite
 from population_simulator.models import PopulationState
 
 
@@ -12,10 +12,11 @@ def apply_selection(
     # Validate selection coefficients
     for coefficient in selection_coefficients.values():
 
-        if coefficient < -1:
+        if not isfinite(coefficient) or coefficient < -1:
             raise ValueError(
-                "Selection coefficient cannot be below -1"
-            )
+                 "Selection coefficient must be finite and at least -1"
+           )
+           
 
     # Calculate probabilities for every population
     for population, alleles in state.allele_counts.items():

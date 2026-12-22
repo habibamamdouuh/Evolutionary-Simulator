@@ -1,4 +1,5 @@
 """Connect the existing population, genetics and demography modules."""
+from .genetics.mutation import active_rates, validate_rates
 import numpy as np
 from .models import PopulationState
 from .initialization.manual_setup import create_initial_state
@@ -25,8 +26,17 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
         raise ValueError('Start time must cover all events; replicates must be positive.')
     mutation_rates = mutation_rates or {}
     selection_coefficients = selection_coefficients or {}
+    validate_rates(mutation_rates)
+    first = {}
+
     alleles = {'wild_type'}
     for allele, pop, g, count in introductions:
+        if type(g) is not int:
+            raise ValueError(
+                "Generation must be an integer"
+            )
+
+        first[allele] = min(g, first.get(allele, g))
         if pop not in dem.index or not 0 <= g <= T or not dem.alive(dem.index[pop], T-g):
             raise ValueError(f'Invalid introduction population/time: {pop}, {g}')
         if allele == 'wild_type' or count <= 0:
@@ -51,7 +61,7 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
         history = {pop: {a: [] for a in alleles} for pop in dem.names}
         for g, t in enumerate(times):
             if g:
-                mutated = apply_mutation(state, mutation_rates, rng)
+                mutated = apply_mutation(state, active_rates(mutation_rates,first,g-1),rng)
                 probabilities = apply_selection(mutated, selection_coefficients)
                 new_sizes, counts = {}, {}
                 for d, weights in parents[g-1].items():

@@ -22,10 +22,10 @@ def introduce_allele(
         raise ValueError("Population does not exist")
 
     # Validate the allele and count
-    if allele == "wild_type":
+    if not isinstance(allele, str) or not allele.strip() or allele == "wild_type":
         raise ValueError("Choose a different allele name")
 
-    if not isinstance(count, int) or count <= 0:
+    if type(count) is not int or count <= 0:
         raise ValueError("Count must be a positive integer")
 
     alleles = new_state.allele_counts[population]
