@@ -77,11 +77,27 @@ class App(ctk.CTk):
         self.tabs.grid(
             row=1, column=0,
             padx=(20, 10), pady=(0, 20),
-            sticky="ns"
+            sticky="nsew"
         )
 
-        fixed = self.tabs.add("Fixed population")
-        demes = self.tabs.add("Demography")
+        fixed_tab = self.tabs.add("Fixed population")
+        demes_tab = self.tabs.add("Demography")
+
+        fixed = ctk.CTkScrollableFrame(
+            fixed_tab,
+            fg_color="transparent",
+            scrollbar_button_color=BORDER,
+            scrollbar_button_hover_color=PURPLE
+        )
+        fixed.pack(fill="both", expand=True)
+
+        demes = ctk.CTkScrollableFrame(
+            demes_tab,
+            fg_color="transparent",
+            scrollbar_button_color=BORDER,
+            scrollbar_button_hover_color=PURPLE
+        )
+        demes.pack(fill="both", expand=True)
 
         # Fixed population inputs
         ctk.CTkLabel(
@@ -408,19 +424,27 @@ class App(ctk.CTk):
         pop, allele = self.population.get(), self.allele.get()
         self.figure.clear()
         ax = self.figure.add_subplot(111)
+        ax.set_facecolor(BG)
         summary = {'fixed': 0, 'lost': 0, 'polymorphic': 0}
         last = None
-        for result in self.results:
+        for i, result in enumerate(self.results):
             values = result['frequency_history'][pop][allele]
-            ax.plot(values, label=f"Replicate {result['replicate']}")
+            ax.plot(values, label=f"Replicate {result['replicate']}",
+                    color=PLOT_COLORS[i % len(PLOT_COLORS)], linewidth=2)
             valid = [(g,p) for g,p in enumerate(values) if not math.isnan(p)]
             if valid:
                 last, p = valid[-1]
                 summary[get_allele_status(p)] += 1
         ax.set(title=f'{allele} in {pop}', xlabel='Forward generation', ylabel='Allele frequency', ylim=(-.02,1.02))
-        ax.grid(alpha=.3)
+        ax.title.set_color(TEXT)
+        ax.xaxis.label.set_color(LAVENDER)
+        ax.yaxis.label.set_color(LAVENDER)
+        ax.tick_params(colors=LAVENDER)
+        for spine in ax.spines.values():
+            spine.set_color(BORDER)
+        ax.grid(color=BORDER, linestyle="--", alpha=.35)
         if len(self.results) <= 10:
-            ax.legend()
+            ax.legend(facecolor=PANEL, edgecolor=BORDER, labelcolor=TEXT)
         self.figure.tight_layout()
         self.canvas.draw()
         self.output.delete('1.0','end')
