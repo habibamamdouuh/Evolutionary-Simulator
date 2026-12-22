@@ -109,7 +109,7 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
                         )
                     else:
                         frequency = float('nan')
-                history[pop][a].append(frequency)
+                    history[pop][a].append(frequency)
         results.append({
         'replicate': r + 1,
         'frequency_history': history,
