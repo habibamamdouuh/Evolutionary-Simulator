@@ -429,7 +429,9 @@ class App(ctk.CTk):
         last = None
         for i, result in enumerate(self.results):
             values = result['frequency_history'][pop][allele]
-            ax.plot(values, label=f"Replicate {result['replicate']}",
+            # A line needs two points, so mark a lone generation with a dot.
+            marker = 'o' if sum(not math.isnan(p) for p in values) == 1 else None
+            ax.plot(values, label=f"Replicate {result['replicate']}", marker=marker,
                     color=PLOT_COLORS[i % len(PLOT_COLORS)], linewidth=2)
             valid = [(g,p) for g,p in enumerate(values) if not math.isnan(p)]
             if valid:

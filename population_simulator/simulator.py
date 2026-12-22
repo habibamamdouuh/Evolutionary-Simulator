@@ -17,6 +17,10 @@ def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
     """Introductions are (allele, population, forward generation, copy count)."""
     dem = Demography.from_file(path)
     T = dem.min_start_time if start_time is None else start_time
+    # A deme that ends at the oldest event would exist for one generation only,
+    # so by default also simulate some history before that event.
+    if start_time is None and any(d.end_time >= T for d in dem.graph.demes):
+        T += 50
     if T < dem.min_start_time or replicates < 1:
         raise ValueError('Start time must cover all events; replicates must be positive.')
     mutation_rates = mutation_rates or {}
