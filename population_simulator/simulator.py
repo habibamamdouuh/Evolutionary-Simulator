@@ -1,86 +1,80 @@
-"""Connect the existing evolutionary processes into one simulation."""
-from copy import deepcopy
+"""Connect the existing population, genetics and demography modules."""
 import numpy as np
 from .models import PopulationState
+from .initialization.manual_setup import create_initial_state
+from .population.wright_fisher import run_simulation, sample_allele_counts, get_allele_status
+from .population.demography import Demography
+from .population.migration import MigrationConfig, MigrationPulse, apply_migration
 from .genetics import introduce_allele, apply_mutation, apply_selection
-from .population.wright_fisher import (
-    sample_allele_counts, calculate_frequencies, get_allele_status,
-    check_simulation_inputs,
-)
 
 
-def run_simulation(initial_state, max_generations, num_replicates=1,
-                   seed=None, demography=None, start_time=None,
-                   introductions=None, mutation_rates=None,
-                   selection_coefficients=None, allele_name="A"):
-    """Generation 0 is the initial state; Demes time decreases each step."""
-    check_simulation_inputs(max_generations, num_replicates)
-    introductions = introductions or []
+def simulate_fixed(N, p, generations, replicates, seed=None):
+    return run_simulation(create_initial_state(N, p), generations, replicates, seed)
+
+
+def simulate_demes(path, start_time, replicates, seed=None, introductions=(),
+                   mutation_rates=None, selection_coefficients=None):
+    """Introductions are (allele, population, forward generation, copy count)."""
+    dem = Demography.from_file(path)
+    T = dem.min_start_time if start_time is None else start_time
+    if T < dem.min_start_time or replicates < 1:
+        raise ValueError('Start time must cover all events; replicates must be positive.')
     mutation_rates = mutation_rates or {}
     selection_coefficients = selection_coefficients or {}
-    if demography is not None:
-        start_time = demography.min_start_time if start_time is None else start_time
-        if start_time < max(demography.min_start_time, max_generations):
-            raise ValueError("Invalid demography start time")
-    for event in introductions:
-        if not 0 <= event['generation'] <= max_generations:
-            raise ValueError("Introduction outside simulation")
-    names = sorted(set(initial_state.population_sizes) | (set(demography.names) if demography else set()))
-    alleles = {allele_name, 'wild_type'}
-    for counts in initial_state.allele_counts.values():
-        alleles.update(counts)
-    for event in introductions:
-        alleles.add(event['allele'])
+    alleles = {'wild_type'}
+    for allele, pop, g, count in introductions:
+        if pop not in dem.index or not 0 <= g <= T or not dem.alive(dem.index[pop], T-g):
+            raise ValueError(f'Invalid introduction population/time: {pop}, {g}')
+        if allele == 'wild_type' or count <= 0:
+            raise ValueError('Use a non-wild-type allele and positive count.')
+        alleles.add(allele)
     for source, targets in mutation_rates.items():
         alleles.add(source)
         alleles.update(targets)
+    alleles.update(selection_coefficients)
     alleles = sorted(alleles)
     rng = np.random.default_rng(seed)
+    times, sizes = dem.timeline(T)
+    # Precompute ancestry and migration weights using the existing demography code.
+    parents = [{d: dem.parent_weights(d, int(t)) for d in dem.alive_demes(int(t))}
+               for t in times[1:]]
     results = []
-    for replicate in range(1, num_replicates + 1):
-        state = deepcopy(initial_state)
-        history = {p: {a: [] for a in alleles} for p in names}
-        for generation in range(max_generations + 1):
-            if generation > 0:
-                state = next_generation(state, rng, mutation_rates,
-                                        selection_coefficients, demography,
-                                        None if demography is None else start_time - generation)
-            for event in introductions:
-                if event['generation'] == generation:
-                    state = introduce_allele(state, **event)
-            for p in names:
-                frequencies = calculate_frequencies(state.allele_counts[p]) if p in state.allele_counts else None
+    for r in range(replicates):
+        initial_sizes = {dem.names[d]: int(sizes[0,d]) for d in dem.alive_demes(T)}
+        state = PopulationState(0, initial_sizes, {
+            pop: {a: n if a == 'wild_type' else 0 for a in alleles}
+            for pop, n in initial_sizes.items()})
+        history = {pop: {a: [] for a in alleles} for pop in dem.names}
+        for g, t in enumerate(times):
+            if g:
+                mutated = apply_mutation(state, mutation_rates, rng)
+                probabilities = apply_selection(mutated, selection_coefficients)
+                new_sizes, counts = {}, {}
+                for d, weights in parents[g-1].items():
+                    pop = dem.names[d]
+                    n = int(sizes[g,d])
+                    new_sizes[pop] = n
+                    if not weights:  # independent root population
+                        counts[pop] = {a: n if a == 'wild_type' else 0 for a in alleles}
+                    else:
+                        mixed = {a: sum(w * probabilities[dem.names[parent]].get(a, 0)
+                                        for parent, w in weights.items()) for a in alleles}
+                        counts[pop] = sample_allele_counts(n, mixed, rng)
+                state = PopulationState(g, new_sizes, counts)
+            # Continuous migration is already included in parent_weights.
+            # Apply only pulses here to avoid counting migration twice.
+            pulses = [MigrationPulse(g, dem.names[d], tuple(dem.names[s] for s in weights),
+                       tuple(weights.values())) for d, weights in dem.pulse_weights(int(t))]
+            if pulses:
+                state = apply_migration(state, MigrationConfig(pulses=pulses), rng)
+            for allele, pop, generation, count in introductions:
+                if g == generation:
+                    state = introduce_allele(state, pop, allele, generation, count)
+            for pop in dem.names:
                 for a in alleles:
-                    history[p][a].append(float('nan') if frequencies is None else frequencies.get(a, 0.0))
-        status = {p: get_allele_status(history[p][allele_name][-1]) if p in state.population_sizes else 'absent' for p in names}
-        results.append(dict(replicate=replicate, frequency_history=history,
-                            final_state=state, status=status))
+                    history[pop][a].append(state.allele_counts[pop].get(a, 0) / state.population_sizes[pop]
+                                           if pop in state.population_sizes else float('nan'))
+        results.append({'replicate': r+1, 'frequency_history': history, 'final_state': state,
+                        'status': {pop: {a: get_allele_status(state.allele_counts[pop].get(a,0)/n)
+                                         for a in alleles} for pop,n in state.population_sizes.items()}})
     return results
-
-
-def next_generation(state, rng, mutation_rates, selection_coefficients,
-                    demography=None, time=None):
-    mutated = apply_mutation(state, mutation_rates, rng)
-    probabilities = apply_selection(mutated, selection_coefficients)
-    if demography is None:
-        sizes = dict(state.population_sizes)
-        mixed = probabilities
-    else:
-        sizes, mixed = {}, {}
-        for d in demography.alive_demes(time):
-            name = demography.names[d]
-            sizes[name] = demography.size(d, time)
-            mixed[name] = {}
-            for parent, weight in demography.parent_weights(d, time).items():
-                for allele, probability in probabilities[demography.names[parent]].items():
-                    mixed[name][allele] = mixed[name].get(allele, 0.0) + weight * probability
-        # Pulses mix ancestry before the single Wright–Fisher draw.
-        for dest, sources in demography.pulse_weights(time):
-            name = demography.names[dest]
-            combined = {a: p * (1 - sum(sources.values())) for a, p in mixed[name].items()}
-            for source, weight in sources.items():
-                for a, p in mixed[demography.names[source]].items():
-                    combined[a] = combined.get(a, 0.0) + weight * p
-            mixed[name] = combined
-    counts = {p: sample_allele_counts(n, mixed[p], rng) for p, n in sizes.items()}
-    return PopulationState(state.generation + 1, sizes, counts)
