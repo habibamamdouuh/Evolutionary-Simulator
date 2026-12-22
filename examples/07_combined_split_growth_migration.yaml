@@ -1,0 +1,34 @@
+description: "Test 7 - split, growth, and bidirectional migration"
+time_units: generations
+demes:
+  - name: Ancestor
+    epochs:
+      - start_size: 2000
+        end_time: 150
+  - name: East
+    ancestors: [Ancestor]
+    start_time: 150
+    epochs:
+      - start_size: 500
+        end_size: 1500
+        end_time: 0
+        size_function: exponential
+  - name: West
+    ancestors: [Ancestor]
+    start_time: 150
+    epochs:
+      - start_size: 500
+        end_size: 1000
+        end_time: 0
+        size_function: exponential
+migrations:
+  - source: East
+    dest: West
+    rate: 0.02
+    start_time: 100
+    end_time: 0
+  - source: West
+    dest: East
+    rate: 0.02
+    start_time: 100
+    end_time: 0

@@ -1,0 +1,15 @@
+description: "Test 2 - exponential population growth"
+time_units: generations
+
+demes:
+  - name: Growing
+    epochs:
+      # Population remains constant before growth begins.
+      - start_size: 200
+        end_time: 100
+
+      # Population grows exponentially during the last 100 generations.
+      - start_size: 200
+        end_size: 2000
+        end_time: 0
+        size_function: exponential

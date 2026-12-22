@@ -1,0 +1,16 @@
+description: "Test 5 - one-off migration pulse"
+time_units: generations
+demes:
+  - name: Donor
+    epochs:
+      - start_size: 1000
+        end_time: 0
+  - name: Recipient
+    epochs:
+      - start_size: 1000
+        end_time: 0
+pulses:
+  - sources: [Donor]
+    dest: Recipient
+    time: 50
+    proportions: [0.25]
